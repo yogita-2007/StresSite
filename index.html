@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mind Stress Check</title>
+  <style>
+    :root {
+      --bg: #eef5f6;
+      --card: #ffffff;
+      --ink: #17323d;
+      --muted: #5b7480;
+      --accent: #2a7f8e;
+      --soft: #dcecef;
+      --line: #d3dfe5;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.6;
+      margin: 0;
+      padding: 24px 16px 48px;
+    }
+    main { max-width: 720px; margin: auto; }
+    h1 { font-size: 34px; line-height: 1.2; margin: 0 0 12px; }
+    h2 { margin: 0 0 8px; }
+    .welcome { background: var(--card); border-radius: 16px; padding: 20px; margin-bottom: 20px; }
+    .welcome p { margin: 0; color: var(--muted); font-size: 18px; }
+
+    .btn {
+      font-family: inherit;
+      font-size: 20px;
+      font-weight: bold;
+      padding: 14px 24px;
+      margin: 6px 6px 6px 0;
+      border-radius: 12px;
+      border: 2px solid var(--accent);
+      background: var(--accent);
+      color: white;
+      cursor: pointer;
+    }
+    .btn:hover { opacity: 0.9; }
+    .btn.ghost { background: white; color: var(--accent); }
+
+    .calm { background: var(--soft); border-radius: 16px; padding: 20px; margin: 20px 0; text-align: center; }
+    .big { font-size: 20px; }
+    #circle { width: 80px; height: 80px; border-radius: 50%; background: #7fc4cf; margin: 60px auto; }
+    #circle.run { animation: breathe 10s ease-in-out 1; }
+    @keyframes breathe {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.8); }
+      100% { transform: scale(1); }
+    }
+    #bar { height: 12px; background: #bcd9de; border-radius: 6px; overflow: hidden; margin: 12px auto; max-width: 400px; }
+    #barFill { height: 100%; width: 0; background: var(--accent); }
+    #thought { font-style: italic; min-height: 24px; font-size: 18px; }
+
+    #checkStart { font-size: 34px; color: var(--accent); margin-top: 32px; }
+
+    .qrow { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+    .qtext { flex: 1; font-size: 18px; }
+    .opts { display: flex; gap: 10px; }
+    .opts label { display: flex; flex-direction: column; align-items: center; font-size: 13px; color: var(--muted); min-width: 62px; cursor: pointer; }
+    .opts input { width: 24px; height: 24px; accent-color: var(--accent); margin-bottom: 4px; }
+    .qbox { background: var(--card); border-radius: 16px; padding: 8px 20px; margin-top: 16px; }
+
+    .card { background: var(--card); border: 2px solid var(--accent); border-radius: 16px; padding: 20px; margin-top: 24px; }
+    .card h2 { font-size: 28px; color: var(--accent); }
+    .foot { color: var(--muted); font-size: 14px; text-align: center; margin-top: 32px; }
+
+    @media (max-width: 600px) {
+      h1 { font-size: 28px; }
+      .qrow { flex-direction: column; align-items: flex-start; }
+      .opts { width: 100%; justify-content: space-between; }
+      .btn { width: 100%; margin-right: 0; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>How is your mind feeling?</h1>
+    <div class="welcome">
+      <p>Welcome. You took a good first step by coming here. Take your time. There are no right or wrong answers, and nobody is judging you.</p>
+    </div>
+
+    <div class="calm" id="calmBox">
+      <h2>Take a calm moment first</h2>
+      <p class="big">Breathe slowly with the circle for just 10 seconds. Or skip it if you do not want it.</p>
+      <div id="circle"></div>
+      <p id="breathText" class="big">Ready when you are.</p>
+      <div id="bar"><div id="barFill"></div></div>
+      <p id="timeLeft" class="big">10 seconds</p>
+
+      <button class="btn" id="startBtn" type="button">Start 10 second calm</button>
+      <button class="btn ghost" id="skipBtn" type="button">Skip this, go to the stress check</button>
+
+      <hr>
+      <p class="big">Need a kind word?</p>
+      <button class="btn ghost" id="thoughtBtn" type="button">Give me a kind thought</button>
+      <p id="thought"></p>
+    </div>
+
+    <p id="calmBack" style="display: none;">
+      <button class="btn" id="backBtn" type="button">Show the calm moment again</button>
+    </p>
+
+    <h2 id="checkStart">Now, let us check your stress</h2>
+    <p class="big">First, choose your group:</p>
+    <button class="btn" id="homeBtn" type="button">I work from home</button>
+    <button class="btn ghost" id="otherBtn" type="button">I don't work from home</button>
+
+    <div id="quiz"></div>
+    <div id="result"></div>
+
+    <p class="foot">This is a self-help tool and not a replacement for a doctor or counselor.</p>
+  </main>
+
+  <script>
+    var thoughts = [
+      "You don't have to solve everything today.",
+      "Feeling stressed does not mean you are weak. It means you have been carrying a lot.",
+      "One small step is still a step.",
+      "It is okay to rest. Rest is part of getting things done.",
+      "You have handled hard days before, and you can handle this one too.",
+      "Be as kind to yourself as you would be to a good friend.",
+      "This feeling will pass. Feelings change like weather.",
+      "Taking care of your mind is not a waste of time. It is important."
+    ];
+
+    function showThought() {
+      var n = Math.floor(Math.random() * thoughts.length);
+      document.getElementById("thought").innerText = thoughts[n];
+    }
+
+    var calmTimer = null;
+    var calmRunning = false;
+
+    function resetCalm() {
+      clearInterval(calmTimer);
+      calmRunning = false;
+      var fill = document.getElementById("barFill");
+      fill.style.transition = "none";
+      fill.style.width = "0";
+      document.getElementById("circle").className = "";
+      document.getElementById("breathText").innerText = "Ready when you are.";
+      document.getElementById("timeLeft").innerText = "10 seconds";
+      document.getElementById("startBtn").innerText = "Start 10 second calm";
+      document.getElementById("skipBtn").innerText = "Skip this, go to the stress check";
+    }
+
+    function startCalm() {
+      if (calmRunning) { return; }
+      resetCalm();
+      calmRunning = true;
+
+      var seconds = 10;
+      var circle = document.getElementById("circle");
+      var fill = document.getElementById("barFill");
+
+      void circle.offsetWidth;
+      circle.className = "run";
+
+      void fill.offsetWidth;
+      fill.style.transition = "width 10s linear";
+      fill.style.width = "100%";
+
+      document.getElementById("breathText").innerText = "Breathe in slowly...";
+      document.getElementById("timeLeft").innerText = seconds + " seconds left";
+
+      calmTimer = setInterval(function () {
+        seconds = seconds - 1;
+
+        if (seconds <= 0) {
+          finishCalm();
+          return;
+        }
+
+        if (10 - seconds < 4) {
+          document.getElementById("breathText").innerText = "Breathe in slowly...";
+        } else {
+          document.getElementById("breathText").innerText = "Breathe out slowly...";
+        }
+        document.getElementById("timeLeft").innerText = seconds + " seconds left";
+      }, 1000);
+    }
+
+    function finishCalm() {
+      clearInterval(calmTimer);
+      calmRunning = false;
+      document.getElementById("circle").className = "";
+      document.getElementById("breathText").innerText = "Well done. Notice how your body feels now.";
+      document.getElementById("timeLeft").innerText = "Done";
+      document.getElementById("startBtn").innerText = "Calm again for 10 seconds";
+      document.getElementById("skipBtn").innerText = "Go to the stress check";
+    }
+
+    function skipCalm() {
+      clearInterval(calmTimer);
+      calmRunning = false;
+      document.getElementById("calmBox").style.display = "none";
+      document.getElementById("calmBack").style.display = "block";
+      document.getElementById("checkStart").scrollIntoView();
+    }
+
+    function showCalm() {
+      resetCalm();
+      document.getElementById("calmBox").style.display = "block";
+      document.getElementById("calmBack").style.display = "none";
+      document.getElementById("calmBox").scrollIntoView();
+    }
+
+    var sets = {
+      home: {
+        questions: [
+          { text: "I find it hard to stop working at the end of the day.", area: "boundary" },
+          { text: "I feel lonely or cut off from people while working.", area: "lonely" },
+          { text: "I skip breaks, meals or movement because I am at my desk.", area: "body" },
+          { text: "I check messages or email late at night or on days off.", area: "boundary" },
+          { text: "I can go a whole day without talking to anyone.", area: "lonely" },
+          { text: "I get headache, neck pain or tired eyes from long sitting.", area: "body" }
+        ],
+        areas: {
+          boundary: {
+            name: "Work never switches off",
+            what: "Your work and your rest are mixed together. Your mind never gets a proper break, so stress slowly builds up.",
+            advice: [
+              "Decide a fixed time to finish work, and close your laptop at that time.",
+              "Make a small end-of-work habit, like a short walk or a cup of tea.",
+              "Turn off work notifications after your finish time.",
+              "Keep your work in one corner of the house, and leave that corner when the day ends."
+            ],
+            today: "Choose your finish time for today and write it on a paper near your desk."
+          },
+          lonely: {
+            name: "Loneliness and isolation",
+            what: "Working alone at home can make you feel cut off. People need regular contact with other people, and without it the mind feels heavier.",
+            advice: [
+              "Talk to at least one person every day, by call or in person.",
+              "Work from a cafe, a library or a friend's place once or twice a week.",
+              "Plan one small thing with people each week, like a walk or a meal.",
+              "Join a group or class that meets regularly."
+            ],
+            today: "Call or message one person you like and ask how they are."
+          },
+          body: {
+            name: "Body strain from long sitting",
+            what: "Long hours of sitting without breaks tire the body, and a tired body makes the mind more stressed. Mind and body affect each other.",
+            advice: [
+              "Take a 5 minute break every hour. Stand up, stretch and drink water.",
+              "Eat meals away from your desk.",
+              "Look at something far away for 20 seconds every 20 minutes to rest your eyes.",
+              "Walk outside for 15 to 20 minutes every day."
+            ],
+            today: "Set a timer for every hour and stand up when it rings."
+          }
+        }
+      },
+      other: {
+        questions: [
+          { text: "My mind keeps racing and I find it hard to switch off.", area: "racing" },
+          { text: "I have trouble falling asleep.", area: "sleep" },
+          { text: "I feel I have too much to do and not enough time.", area: "overload" },
+          { text: "I keep worrying about things I cannot control.", area: "racing" },
+          { text: "I wake up tired, even after a full night in bed.", area: "sleep" },
+          { text: "I avoid things I need to do because they feel too big.", area: "overload" }
+        ],
+        areas: {
+          racing: {
+            name: "Racing mind and worry",
+            what: "Your mind keeps going over the same thoughts. This uses a lot of energy and keeps your body tense.",
+            advice: [
+              "Try slow breathing: breathe in for 4 counts and out for 6 counts, for 2 minutes.",
+              "Write your worries on paper. Then mark which ones you can act on and which you cannot.",
+              "Pick one small step for the worry you can act on.",
+              "Set a 10 minute worry time each day, and put worries aside outside that time."
+            ],
+            today: "Write down everything on your mind for 5 minutes, then close the paper."
+          },
+          sleep: {
+            name: "Poor sleep",
+            what: "Sleep is when the mind and body recover. When sleep is poor, stress feels bigger and small problems feel heavy.",
+            advice: [
+              "Go to bed and wake up at the same time every day.",
+              "Keep your phone away for 30 minutes before bed.",
+              "Avoid tea or coffee in the evening.",
+              "If you cannot sleep after 20 minutes, get up, do something quiet, and go back when sleepy."
+            ],
+            today: "Choose your bed time tonight and put your phone away 30 minutes before it."
+          },
+          overload: {
+            name: "Too much to handle",
+            what: "Your list feels too long, so everything feels urgent. When a task feels too big, it is natural to avoid it, and then the stress grows.",
+            advice: [
+              "Write all your tasks in one list, and pick only 3 for today.",
+              "Break the biggest task into very small steps.",
+              "Start with a 10 minute timer. Starting is the hardest part.",
+              "Say no or ask for help for the things that are not important."
+            ],
+            today: "Pick one small task and finish it before the end of the day."
+          }
+        }
+      }
+    };
+
+    var group = "";
+    var labels = ["Never", "Sometimes", "Often", "Always"];
+
+    function startQuiz(name) {
+      group = name;
+      var list = sets[group].questions;
+      var html = "<div class='qbox'>";
+
+      for (var i = 0; i < list.length; i++) {
+        html = html + "<div class='qrow'><div class='qtext'>" + (i + 1) + ". " + list[i].text + "</div><div class='opts'>";
+        for (var v = 0; v <= 3; v++) {
+          html = html + "<label><input type='radio' name='q" + i + "' value='" + v + "'><span>" + labels[v] + "</span></label>";
+        }
+        html = html + "</div></div>";
+      }
+
+      html = html + "</div><br><button class='btn' id='guideBtn' type='button'>Show my guide</button>";
+      document.getElementById("quiz").innerHTML = html;
+      document.getElementById("guideBtn").addEventListener("click", showResult);
+      document.getElementById("result").innerHTML = "";
+    }
+
+    function showResult() {
+      var list = sets[group].questions;
+      var total = 0;
+      var areaScore = {};
+
+      for (var i = 0; i < list.length; i++) {
+        var chosen = document.querySelector("input[name='q" + i + "']:checked");
+        if (chosen === null) {
+          document.getElementById("result").innerHTML = "<p class='big'>Please answer question " + (i + 1) + ".</p>";
+          return;
+        }
+        var points = Number(chosen.value);
+        total = total + points;
+        var a = list[i].area;
+        if (areaScore[a] === undefined) { areaScore[a] = 0; }
+        areaScore[a] = areaScore[a] + points;
+      }
+
+      var main = "";
+      var best = -1;
+      for (var key in areaScore) {
+        if (areaScore[key] > best) {
+          best = areaScore[key];
+          main = key;
+        }
+      }
+
+      var max = list.length * 3;
+      var level = "";
+      var opening = "";
+      if (total <= max / 3) {
+        level = "Low stress";
+        opening = "Good news. Your stress looks low right now. Keep taking care of yourself.";
+      } else if (total <= (max / 3) * 2) {
+        level = "Medium stress";
+        opening = "Your stress is at a medium level. This is a signal to slow down and make a few small changes.";
+      } else {
+        level = "High stress";
+        opening = "Your stress looks high right now. Please take it seriously, and go gently with yourself.";
+      }
+
+      var html = "<div class='card'>";
+      html = html + "<h2>" + level + "</h2>";
+      html = html + "<p>" + opening + "</p>";
+
+      if (best > 0) {
+        var info = sets[group].areas[main];
+        html = html + "<p><b>Your main stress area:</b> " + info.name + "</p>";
+        html = html + "<p><b>What is happening:</b> " + info.what + "</p>";
+        html = html + "<p><b>Your guide's advice:</b></p><ul>";
+        for (var j = 0; j < info.advice.length; j++) {
+          html = html + "<li>" + info.advice[j] + "</li>";
+        }
+        html = html + "</ul>";
+        html = html + "<p><b>Start today:</b> " + info.today + "</p>";
+      }
+
+      html = html + "<p>Thank you for checking in with yourself. That itself is a caring thing to do.</p>";
+      html = html + "<p><b>Please see a real doctor or counselor if</b> you feel this way for more than two weeks, or if it affects your sleep, work or daily life, or if you ever think about harming yourself.</p>";
+      html = html + "<p><small>This is a self-help guide. It is not a medical diagnosis.</small></p>";
+      html = html + "</div>";
+
+      document.getElementById("result").innerHTML = html;
+      document.getElementById("result").scrollIntoView();
+    }
+
+    document.getElementById("startBtn").addEventListener("click", startCalm);
+    document.getElementById("skipBtn").addEventListener("click", skipCalm);
+    document.getElementById("backBtn").addEventListener("click", showCalm);
+    document.getElementById("thoughtBtn").addEventListener("click", showThought);
+    document.getElementById("homeBtn").addEventListener("click", function () { startQuiz("home"); });
+    document.getElementById("otherBtn").addEventListener("click", function () { startQuiz("other"); });
+  </script>
+</body>
+</html>
